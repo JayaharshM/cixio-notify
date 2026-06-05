@@ -10,9 +10,68 @@ http://notify:8001/api/v1
 
 # POST /notify/send
 
-Send an immediate notification.
+Create a notification.
 
-## Request
+The Notify Service automatically determines whether the notification is:
+
+* **Immediate Notification** → Sent directly to RabbitMQ.
+* **Scheduled Notification** → Stored in PostgreSQL and processed later by the Scheduler Service.
+
+Decision Logic:
+
+```text
+scheduled_at exists?
+        |
+       YES
+        |
+        v
+Store in PostgreSQL
+Status = PENDING
+
+       NO
+        |
+        v
+Publish directly to RabbitMQ
+```
+
+---
+
+## Common Request Schema
+
+```json
+{
+  "event_type": "string",
+  "channel": "email | sms | push | whatsapp",
+
+  "recipient": {},
+
+  "template": "string",
+
+  "scheduled_at": "optional ISO datetime",
+
+  "data": {},
+
+  "priority": "low | normal | high"
+}
+```
+
+## Fields
+
+| Field      | Type   | Description                            |
+| ---------- | ------ | -------------------------------------- |
+| event_type | string | Business event triggering notification |
+| channel    | string | email, sms, push, whatsapp             |
+| recipient  | object | Destination information                |
+| template   | string | Notification template name             |
+| data       | object | Dynamic template variables             |
+| priority   | string | low, normal, high                      |
+| scheduled_at| string | Optional ISO datetime for scheduling   |
+
+---
+
+# Immediate Notification Example
+
+## Welcome Email
 
 ```json
 {
@@ -29,20 +88,88 @@ Send an immediate notification.
 }
 ```
 
-## Fields
+### Processing Flow
 
-| Field      | Type   | Description                            |
-| ---------- | ------ | -------------------------------------- |
-| event_type | string | Business event triggering notification |
-| channel    | string | email, sms, push, whatsapp             |
-| recipient  | object | Destination information                |
-| template   | string | Notification template name             |
-| data       | object | Dynamic template variables             |
-| priority   | string | low, normal, high                      |
+```text
+POST /notify/send
+       ↓
+RabbitMQ
+       ↓
+n8n
+       ↓
+Email Provider
+```
+
+### Response
+
+```json
+{
+  "notification_id": "ntf_123",
+  "type": "immediate",
+  "status": "queued",
+  "channel": "email"
+}
+```
 
 ---
 
-## Email Recipient
+# Scheduled Notification Example
+
+## Todo Reminder
+
+```json
+{
+  "event_type": "todo_due",
+  "channel": "push",
+  "recipient": {
+    "user_id": "usr_123"
+  },
+  "template": "todo_reminder",
+  "scheduled_at": "2026-06-10T10:00:00Z",
+  "data": {
+    "todo_title": "Submit Assignment"
+  },
+  "priority": "normal"
+}
+```
+
+### Processing Flow
+
+```text
+POST /notify/send
+       ↓
+PostgreSQL
+
+status = PENDING
+
+       ↓
+Scheduler Service
+       ↓
+RabbitMQ
+       ↓
+n8n
+       ↓
+AWS SNS
+       ↓
+User Device
+```
+
+### Response
+
+```json
+{
+  "notification_id": "sch_123",
+  "type": "scheduled",
+  "status": "pending",
+  "scheduled_at": "2026-06-10T10:00:00Z"
+}
+```
+
+---
+
+# Recipient Structures
+
+## Email
 
 ```json
 {
@@ -50,7 +177,7 @@ Send an immediate notification.
 }
 ```
 
-## SMS Recipient
+## SMS
 
 ```json
 {
@@ -58,7 +185,7 @@ Send an immediate notification.
 }
 ```
 
-## Push Recipient
+## Push Notification
 
 ```json
 {
@@ -66,7 +193,7 @@ Send an immediate notification.
 }
 ```
 
-## WhatsApp Recipient
+## WhatsApp
 
 ```json
 {
@@ -76,14 +203,36 @@ Send an immediate notification.
 
 ---
 
-## Response
+# Notification Status Lifecycle
 
-```json
-{
-  "notification_id": "ntf_123",
-  "status": "queued",
-  "channel": "email"
-}
+Immediate Notifications:
+
+```text
+QUEUED
+   ↓
+PROCESSING
+   ↓
+SENT
+
+or
+
+FAILED
+```
+
+Scheduled Notifications:
+
+```text
+PENDING
+   ↓
+QUEUED
+   ↓
+PROCESSING
+   ↓
+SENT
+
+or
+
+FAILED
 ```
 
 ---
@@ -237,6 +386,27 @@ GET /health
     "rabbitmq": "connected",
     "redis": "connected"
   }
+}
+```
+
+---
+
+# PostgreSQL Storage Format (Scheduled Only)
+
+```json
+{
+  "id": "sch_123",
+  "event_type": "todo_due",
+  "channel": "push",
+  "recipient": {
+    "user_id": "usr_123"
+  },
+  "template": "todo_reminder",
+  "payload": {
+    "todo_title": "Submit Assignment"
+  },
+  "scheduled_at": "2026-06-10T10:00:00Z",
+  "status": "PENDING"
 }
 ```
 

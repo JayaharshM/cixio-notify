@@ -3,4 +3,5 @@ uvicorn[standard]
 pika
 aio-pika
 python-dotenv
-
+requests
+asyncpg
