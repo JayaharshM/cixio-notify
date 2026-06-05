@@ -1,0 +1,45 @@
+{
+  "name": "WhatsApp Notification Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "queue": "whatsapp.process",
+        "options": {}
+      },
+      "name": "RabbitMQ Trigger",
+      "type": "n8n-nodes-base.rabbitmqTrigger",
+      "typeVersion": 1,
+      "position": [200, 200],
+      "id": "node-1"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "from": "whatsapp:+14155238886",
+        "to": "whatsapp:={{ $json.recipient.phone }}",
+        "message": "={{ $json.data.message || 'You have a new notification.' }}"
+      },
+      "name": "Twilio WhatsApp",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [420, 200],
+      "id": "node-2"
+    }
+  ],
+  "connections": {
+    "RabbitMQ Trigger": {
+      "main": [
+        [
+          {
+            "node": "Twilio WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {}
+}

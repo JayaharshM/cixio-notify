@@ -6,3 +6,4 @@ Please refer to the markdown files located in the `knowledge` folder for project
 - `database-schema.md`
 - `api-spec.md`
 - `decisions.md`
+- `project-structure.md`

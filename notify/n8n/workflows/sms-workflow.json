@@ -1,0 +1,45 @@
+{
+  "name": "SMS Notification Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "queue": "sms.process",
+        "options": {}
+      },
+      "name": "RabbitMQ Trigger",
+      "type": "n8n-nodes-base.rabbitmqTrigger",
+      "typeVersion": 1,
+      "position": [200, 200],
+      "id": "node-1"
+    },
+    {
+      "parameters": {
+        "resource": "sms",
+        "operation": "send",
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.recipient.phone }}",
+        "message": "={{ $json.data.message || 'You have a new notification.' }}"
+      },
+      "name": "Twilio SMS",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [420, 200],
+      "id": "node-2"
+    }
+  ],
+  "connections": {
+    "RabbitMQ Trigger": {
+      "main": [
+        [
+          {
+            "node": "Twilio SMS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {}
+}
