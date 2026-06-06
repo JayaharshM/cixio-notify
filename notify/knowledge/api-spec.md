@@ -237,6 +237,34 @@ FAILED
 
 ---
 
+# POST /notifications/status
+
+Webhook endpoint for workers (like n8n) to report delivery status back to the Notification Service. This is required because the Notification Service does not assume successful delivery upon publishing to RabbitMQ.
+
+## Request
+
+```json
+{
+  "notification_id": "ntf_123",
+  "status": "sent",
+  "reason": "optional error message if failed",
+  "attempt": 1,
+  "sent_at": "2026-06-06T12:00:00Z"
+}
+```
+
+## Fields
+
+| Field           | Type    | Description                                      |
+| --------------- | ------- | ------------------------------------------------ |
+| notification_id | string  | ID of the notification                           |
+| status          | string  | `sent` or `failed`                               |
+| reason          | string  | (Optional) Failure reason                        |
+| attempt         | integer | (Optional) Retry attempt number                  |
+| sent_at         | string  | (Optional) ISO datetime when the message was sent|
+
+---
+
 # POST /notify/bulk
 
 Send bulk notifications.

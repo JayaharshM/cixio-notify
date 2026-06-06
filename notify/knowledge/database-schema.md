@@ -15,6 +15,10 @@ template VARCHAR(100)
 payload JSONB
 scheduled_at TIMESTAMPTZ
 status VARCHAR(20)
+attempt_count INT
+queued_at TIMESTAMPTZ
+sent_at TIMESTAMPTZ
+failure_reason TEXT
 created_at TIMESTAMPTZ
 updated_at TIMESTAMPTZ
 ```

@@ -26,3 +26,7 @@
 ## 5. n8n for Delivery Execution
 **Decision**: n8n listens to RabbitMQ queues and executes actual delivery.
 **Rationale**: n8n is well-suited for integrating with third-party delivery channels (SMTP/SES, Twilio, FCM/APNs) but should not manage notification timing.
+
+## 6. Delivery Status Tracking and Acknowledgment
+**Decision**: Use a status callback (`POST /notifications/status`) from the delivery worker (n8n) to the backend to confirm delivery, and only acknowledge RabbitMQ messages after successful processing.
+**Rationale**: Publishing to RabbitMQ does not guarantee the notification reached the user (e.g. SMTP failures). The worker must explicitly report actual success/failure to the Notification Service so the database can be updated. Acknowledging RabbitMQ messages only after processing ensures that if the worker crashes midway, the message is safely requeued.

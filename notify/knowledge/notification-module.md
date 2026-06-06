@@ -30,7 +30,9 @@ n8n listens to RabbitMQ queues and performs actual delivery.
 - **Push**: `push.process` -> Firebase FCM / APNs
 - **WhatsApp**: `whatsapp.process` -> Twilio WhatsApp
 
-n8n is responsible only for delivery and does not manage notification timing.
+n8n is responsible only for delivery and does not manage notification timing. It is also required to:
+- Acknowledge (ACK) the RabbitMQ message *only after* a successful delivery (or explicit failure handling), so crashes trigger a requeue.
+- Report the final delivery status back to the backend via a callback (e.g., `POST /notifications/status`).
 
 ## Flows
 
@@ -47,10 +49,13 @@ Notify Service
 RabbitMQ
     │
     ▼
-n8n
+n8n (does not ACK until done)
     │
     ▼
 Delivery Channel
+    │
+    ▼
+Callback to Backend (`POST /notifications/status`)
 ```
 
 ### Scheduled Notification Flow
@@ -70,8 +75,11 @@ Scheduler Service
 RabbitMQ
     │
     ▼
-n8n
+n8n (does not ACK until done)
     │
     ▼
 Delivery Channel
+    │
+    ▼
+Callback to Backend (`POST /notifications/status`)
 ```
